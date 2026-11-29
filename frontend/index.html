@@ -1,0 +1,1463 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#5b4a9e">
+
+    <title>Tower Dump Analyzer | Advanced +++ Intelligence Suite</title>
+
+    <meta name="description"
+          content="Advanced telecom CDR analysis, network graph visualization, geospatial intelligence and digital forensics workspace.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+
+    <!-- Main application stylesheet -->
+    <meta name="theme-color" content="#4f5bf0">
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem("tda_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){}</script>
+    <link rel="stylesheet" href="/static/style.css?v=20261127">
+    <link rel="stylesheet" href="/static/theme-smart.css?v=2.3">
+
+    <!-- GIS stylesheet -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <!-- Main application libraries -->
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script defer src="https://unpkg.com/cytoscape@3.30.4/dist/cytoscape.min.js"></script>
+
+    <!-- Application logic -->
+    <script defer src="/static/app.js?v=2.5.1-esri"></script>
+    <script defer src="/static/location.js?v=2.5.1-esri"></script>
+    <script defer src="/static/motion.js?v=2.3"></script>
+</head>
+
+<body>
+
+<a class="skip-link" href="#page-overview">Skip to dashboard</a>
+
+<!-- ======================================
+     LOGIN SCREEN
+====================================== -->
+
+<div id="login-screen" class="login-screen">
+    <div class="login-art">
+        <div class="brand"><div class="brand-mark">TG</div><div><b>TOWER<span>DUMP</span></b><small>INTELLIGENCE SUITE</small></div></div>
+        <div>
+            <h2>Turn tower data into evidence-led insight.</h2>
+            <p>Authorized CDR analysis with tamper-evident audit trails, case isolation and explainable analytics.</p>
+        </div>
+        <div class="art-slot" data-art></div>
+        <div class="login-chips"><span>HASH-CHAINED AUDIT</span><span>CASE ISOLATION</span><span>EXPLAINABLE ANALYTICS</span></div>
+    </div>
+    <div class="login-side">
+    <div class="login-card">
+        <div class="brand-mark">TG</div>
+        <p class="eyebrow">TELECOM FORENSICS PLATFORM</p>
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode" style="display:flex;gap:8px;margin-bottom:14px;">
+            <button type="button" id="tab-signin" class="primary" style="flex:1;padding:9px 12px;" aria-selected="true">Sign in</button>
+            <button type="button" id="tab-signup" class="secondary" style="flex:1;padding:9px 12px;" aria-selected="false">Create account</button>
+        </div>
+        <div id="signin-panel">
+            <h1>Welcome back</h1>
+            <p class="muted">Sign in to your intelligence workspace.</p>
+            <form id="login-form">
+                <label for="username">Username</label>
+                <input id="username" name="username" value="admin" autocomplete="username" required>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+                <button id="login-btn" type="submit" class="primary full">Sign in <span>→</span></button>
+            </form>
+            <p class="hint">First run: use the admin password printed once in the server terminal, or switch to <b>Create account</b> above to sign up.</p>
+            <div id="login-error" class="error" role="alert"></div>
+        </div>
+        <div id="signup-panel" class="hidden">
+            <h1>Create account</h1>
+            <p class="muted">Register a new analyst account to access the workspace.</p>
+            <form id="register-form">
+                <label for="reg-username">Username</label>
+                <input id="reg-username" name="username" placeholder="3–32 characters (letters, numbers, _ . -)" autocomplete="username" required>
+                <label for="reg-password">Password</label>
+                <input id="reg-password" name="password" type="password" placeholder="12+ chars (upper, lower, digit, symbol)" autocomplete="new-password" required>
+                <label for="reg-confirm">Confirm password</label>
+                <input id="reg-confirm" name="confirm" type="password" placeholder="Re-enter your password" autocomplete="new-password" required>
+                <button id="register-btn" type="submit" class="primary full">Create account &amp; sign in <span>→</span></button>
+            </form>
+            <p class="hint">Password policy: at least 12 characters using 3 of uppercase, lowercase, digits, or symbols.</p>
+            <div id="register-error" class="error" role="alert"></div>
+            <div id="register-success" class="status-line" role="status"></div>
+        </div>
+    </div>
+    </div>
+</div>
+<!-- ======================================
+     MAIN APPLICATION
+====================================== -->
+
+<div id="app" class="shell hidden">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-mark">TG</div>
+
+            <div>
+                <b>TOWER<span>DUMP</span></b>
+                <small>INTELLIGENCE SUITE</small>
+            </div>
+
+        </div>
+
+        <div class="workspace">
+            <span class="pulse"></span>
+            WORKSPACE ONLINE
+            <span class="version">v2.3</span>
+        </div>
+
+        <nav aria-label="Main navigation">
+
+            <p class="nav-label">WORKSPACE</p>
+
+            <a href="#overview" class="nav-link active"
+               data-page="overview">
+                <span class="nav-icon">▦</span>
+                <span>Command Center</span>
+            </a>
+
+            <a href="#upload" class="nav-link"
+               data-page="upload">
+                <span class="nav-icon">⇧</span>
+                <span>Data Import Center</span>
+            </a>
+
+            <a href="#analytics" class="nav-link"
+               data-page="analytics">
+                <span class="nav-icon">◫</span>
+                <span>CDR Intelligence</span>
+            </a>
+
+            <a href="#geo" class="nav-link"
+               data-page="geo">
+                <span class="nav-icon">⌖</span>
+                <span>Tower Intelligence</span>
+            </a>
+
+            <a href="#network" class="nav-link"
+               data-page="network">
+                <span class="nav-icon">⌘</span>
+                <span>Network Graph</span>
+            </a>
+            <a href="#live" class="nav-link" data-page="live">
+                <span class="nav-icon">◉</span>
+                <span>Live Monitoring</span>
+            </a>
+
+            <a href="#ai" class="nav-link"
+               data-page="ai">
+                <span class="nav-icon">✧</span>
+                <span>AI Intelligence</span>
+            </a>
+            <a href="#replay" class="nav-link" data-page="replay">
+                <span class="nav-icon">▶</span>
+                <span>Investigation Replay</span>
+            </a>
+
+            <p class="nav-label">MOBILE LOCATION INTELLIGENCE</p>
+
+            <a href="#msearch" class="nav-link" data-page="msearch">
+                <span class="nav-icon">☎</span>
+                <span>Mobile Number Search</span>
+            </a>
+            <a href="#gps" class="nav-link" data-page="gps">
+                <span class="nav-icon">➤</span>
+                <span>GPS Sharing</span>
+            </a>
+            <a href="#cdrtower" class="nav-link" data-page="cdrtower">
+                <span class="nav-icon">⌁</span>
+                <span>CDR Tower Analysis</span>
+            </a>
+            <a href="#locmap" class="nav-link" data-page="locmap">
+                <span class="nav-icon">⌖</span>
+                <span>Location Map</span>
+            </a>
+            <a href="#lochist" class="nav-link" data-page="lochist">
+                <span class="nav-icon">◴</span>
+                <span>Location History</span>
+            </a>
+
+            <p class="nav-label">FORENSICS</p>
+
+            <a href="#cases" class="nav-link"
+               data-page="cases">
+                <span class="nav-icon">▣</span>
+                <span>Investigation Cases</span>
+            </a>
+
+            <a href="#reports" class="nav-link"
+               data-page="reports">
+                <span class="nav-icon">▤</span>
+                <span>Report Center</span>
+            </a>
+
+            <p class="nav-label">SYSTEM</p>
+
+            <a href="#audit" class="nav-link"
+               data-page="audit">
+                <span class="nav-icon">◷</span>
+                <span>Audit Logs</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="secure-box">
+                ◈
+                <div>
+                    <b>Evidence-aware workspace</b>
+                    <small>Local processing enabled</small>
+                </div>
+            </div>
+
+            <button id="logout" type="button" class="logout">
+                ↪ Sign out
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main">
+
+        <!-- TOP HEADER -->
+
+        <header class="topbar">
+
+            <div>
+                <div class="crumb">
+                    WORKSPACE /
+                    <b id="crumb">COMMAND CENTER</b>
+                </div>
+
+                <h2 id="page-title">Command Center</h2>
+            </div>
+
+            <div class="top-actions">
+
+                <button id="menu-toggle" class="icon-btn" type="button" aria-label="Open menu">☰</button>
+                <button id="palette-open" class="icon-btn" type="button">⌕ Search <kbd>Ctrl K</kbd></button>
+                <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle light/dark theme">☾</button>
+                <span class="live">
+                    <i></i> SYSTEM OPERATIONAL
+                </span>
+
+                <div class="avatar" id="avatar">A</div>
+
+            </div>
+
+        </header>
+
+
+        <!-- ==================================
+             COMMAND CENTER
+        ================================== -->
+
+        <section id="page-overview" class="page">
+
+            <!-- HERO -->
+
+            <div class="adventure-hero reveal">
+
+                <div class="hero-stars" aria-hidden="true"></div>
+
+                <div class="hero-copy">
+
+                    <p class="eyebrow">
+                        <span class="eyebrow-dot"></span>
+                        TELECOM FORENSICS 
+                    </p>
+
+                    <h1>
+                        Let's   start 
+                        <br>
+                        <span>      The    Investigation </span>
+                    </h1>
+
+                    <p>
+                        Analyze authorized telecom datasets, visualize communication patterns, 
+                        explore location-based insights,and transform complex records into clear,
+                        evidence-driven reports .
+                    </p>
+
+                    <div class="hero-actions">
+
+                        <button type="button" class="primary"
+                                data-go="upload">
+                            Begin investigation <b>↗</b>
+                        </button>
+
+                        <button type="button" class="hero-secondary"
+                                data-go="network">
+                            Explore network map <span>⌘</span>
+                        </button>
+
+                    </div>
+
+                    <div class="hero-status">
+                        <span><i></i> LOCAL WORKSPACE ONLINE</span>
+                        <span>ADVANCED +++ EDITION</span>
+                    </div>
+
+                </div>
+
+
+                <!-- ANIMATED ILLUSTRATION -->
+                <div class="hero-scene" id="hero-scene" aria-hidden="true">
+                    <div data-art style="position:absolute;inset:0"></div>
+                    <div class="float-card fc-a"><span>Records ingested</span><b id="hero-records">0</b>
+                        <div class="mini-bars"><i style="height:40%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:100%"></i></div></div>
+                    <div class="float-card fc-b"><span>Data health</span><b id="hero-score">—</b></div>
+                    <div class="float-card fc-c"><span>Towers mapped</span><b id="hero-towers">0</b></div>
+                </div>
+                <div class="hero-scroll">
+                    SCROLL TO EXPLORE <span>↓</span>
+                </div>
+
+            </div>
+
+
+            <!-- MISSION INTRO -->
+
+            <div class="journey-head reveal">
+
+                <div>
+                    <p class="eyebrow">
+                        YOUR INVESTIGATION JOURNEY
+                    </p>
+
+                    <h2>Choose your next mission</h2>
+
+                    <p>
+                        Each module is a level in your
+                        telecom analysis workflow.
+                    </p>
+                </div>
+
+                <span class="journey-chip">
+                    8 MODULES · ONE WORKSPACE
+                </span>
+
+            </div>
+
+
+            <!-- MISSION CARDS -->
+
+            <div class="mission-path">
+
+                <button type="button"
+                        class="mission-card mission-cyan reveal"
+                        data-go="upload">
+
+                    <span class="mission-level">LEVEL 01</span>
+                    <span class="mission-icon">⇧</span>
+
+                    <b>Data Import</b>
+
+                    <small>
+                        Load and validate multiple CSV datasets.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-blue reveal"
+                        data-go="analytics">
+
+                    <span class="mission-level">LEVEL 02</span>
+                    <span class="mission-icon">◫</span>
+
+                    <b>CDR Intelligence</b>
+
+                    <small>
+                        Explore call patterns and record trends.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-purple reveal"
+                        data-go="network">
+
+                    <span class="mission-level">LEVEL 03</span>
+                    <span class="mission-icon">⌘</span>
+
+                    <b>Network Graph</b>
+
+                    <small>
+                        Inspect observed caller and receiver links.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-green reveal"
+                        data-go="geo">
+
+                    <span class="mission-level">LEVEL 04</span>
+                    <span class="mission-icon">⌖</span>
+
+                    <b>Tower Intelligence</b>
+
+                    <small>
+                        Map coordinates supplied in your files.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-orange reveal"
+                        data-go="ai">
+
+                    <span class="mission-level">LEVEL 05</span>
+                    <span class="mission-icon">✧</span>
+
+                    <b>AI Findings</b>
+
+                    <small>
+                        Review explainable statistical observations.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-pink reveal"
+                        data-go="cases">
+
+                    <span class="mission-level">LEVEL 06</span>
+                    <span class="mission-icon">⬡</span>
+
+                    <b>Forensic Cases</b>
+
+                    <small>
+                        Register cases and verify evidence integrity.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-gold reveal"
+                        data-go="reports">
+
+                    <span class="mission-level">LEVEL 07</span>
+                    <span class="mission-icon">▤</span>
+
+                    <b>Report Center</b>
+
+                    <small>
+                        Export analysis summaries and reports.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+
+                <button type="button"
+                        class="mission-card mission-slate reveal"
+                        data-go="audit">
+
+                    <span class="mission-level">LEVEL 08</span>
+                    <span class="mission-icon">◷</span>
+
+                    <b>Audit Logs</b>
+
+                    <small>
+                        Review workspace activity history.
+                    </small>
+
+                    <em>OPEN MODULE ↗</em>
+
+                </button>
+
+            </div>
+
+
+            <!-- INVESTIGATION JOURNEY MAP -->
+
+            <div class="journey-map reveal">
+
+                <div class="map-book">
+
+                    <div class="map-book-title">
+                        THE ANALYST'S ROUTE
+                    </div>
+
+                    <div class="route-steps">
+
+                        <div>
+                            <span class="route-symbol idea">✦</span>
+                            <b>INGEST</b>
+                            <small>Import files</small>
+                        </div>
+
+                        <i></i>
+
+                        <div>
+                            <span class="route-symbol design">⌘</span>
+                            <b>ANALYZE</b>
+                            <small>Find patterns</small>
+                        </div>
+
+                        <i></i>
+
+                        <div class="route-current">
+                            <span class="route-symbol here">⌖</span>
+                            <b>INVESTIGATE</b>
+                            <small>Your workspace</small>
+                        </div>
+
+                        <i></i>
+
+                        <div>
+                            <span class="route-symbol develop">⬡</span>
+                            <b>VERIFY</b>
+                            <small>Check evidence</small>
+                        </div>
+
+                        <i></i>
+
+                        <div>
+                            <span class="route-symbol launch">↗</span>
+                            <b>REPORT</b>
+                            <small>Export findings</small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- LIVE WORKSPACE METRICS -->
+
+            <div class="section-head">
+
+                <div>
+                    <p class="eyebrow">LIVE WORKSPACE</p>
+                    <h3>Intelligence overview</h3>
+                </div>
+
+                <span class="muted small" id="updated">
+                    Updated just now
+                </span>
+
+            </div>
+
+
+            <div class="metrics">
+
+                <div class="metric">
+                    <div class="metric-top">
+                        TOTAL RECORDS <span>▤</span>
+                    </div>
+                    <strong id="m-records">0</strong>
+                    <small>Across imported datasets</small>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-top">
+                        DATASETS <span>▧</span>
+                    </div>
+                    <strong id="m-datasets">0</strong>
+                    <small>CSV files processed</small>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-top">
+                        UNIQUE TOWERS <span>⌖</span>
+                    </div>
+                    <strong id="m-towers">0</strong>
+                    <small>Distinct tower identifiers</small>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-top">
+                        OPEN CASES <span>▣</span>
+                    </div>
+                    <strong id="m-cases">0</strong>
+                    <small>Investigation work items</small>
+                </div>
+
+            </div>
+
+
+            <!-- INSIGHTS -->
+            <div class="insight-grid">
+                <div class="panel reveal">
+                    <div class="panel-head"><div><h3>Data health</h3><p>Readiness of loaded records</p></div><span class="tag" id="health-grade">—</span></div>
+                    <div class="gauge">
+                        <svg viewBox="0 0 120 120" width="170" height="170" aria-hidden="true"><defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f5bf0"/><stop offset="1" stop-color="#f0647a"/></linearGradient></defs>
+                        <circle class="track" cx="60" cy="60" r="52"/><circle class="bar" id="gauge-bar" cx="60" cy="60" r="52"/></svg>
+                        <div class="gauge-center"><b id="gauge-num">0</b><small>OUT OF 100</small></div>
+                    </div>
+                    <div class="health-list" id="health-list"></div>
+                </div>
+                <div class="panel reveal">
+                    <div class="panel-head"><div><h3>Activity heatmap</h3><p>Records by weekday and hour (UTC)</p></div><span class="tag">PATTERN</span></div>
+                    <div id="heatmap" class="heatmap" aria-label="Weekday by hour activity heatmap"></div>
+                    <div class="hm-legend" id="hm-legend"></div>
+                </div>
+                <div class="panel reveal">
+                    <div class="panel-head"><div><h3>Recent activity</h3><p>Your latest workspace actions</p></div><span class="tag">LIVE</span></div>
+                    <div class="feed" id="activity-feed"><div class="skeleton" style="height:40px"></div></div>
+                </div>
+            </div>
+            <!-- ANALYTICS CHARTS -->
+
+            <div class="two-col">
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Activity by hour</h3>
+                            <p>Record distribution by timestamp hour (UTC)</p>
+                        </div>
+                        <span class="tag">TIMELINE</span>
+                    </div>
+
+                    <canvas id="hourChart"></canvas>
+                </div>
+
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <div>
+                            <h3>Event composition</h3>
+                            <p>Classified event types</p>
+                        </div>
+                        <span class="tag">CDR</span>
+                    </div>
+
+                    <canvas id="typeChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- DATASET LIST -->
+
+            <div class="panel">
+
+                <div class="panel-head">
+
+                    <div>
+                        <h3>Recent datasets</h3>
+                        <p>
+                            Imported source files and integrity fingerprints
+                        </p>
+                    </div>
+
+                    <button type="button" class="ghost"
+                            data-go="upload">
+                        + Import data
+                    </button>
+
+                </div>
+
+                <div id="dataset-list" class="dataset-list">
+                    <div class="empty">
+                        No datasets imported yet.
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             DATA IMPORT
+        ================================== -->
+
+        <section id="page-upload" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">DATA INGESTION</p>
+                <h1>Import your datasets</h1>
+                <p>
+                    Upload 1–23 CSV files. Multiple files are analyzed together.
+                </p>
+            </div>
+
+            <div class="upload-grid">
+
+                <div class="panel upload-panel">
+
+                    <div class="dropzone" id="dropzone">
+
+                        <div class="upload-symbol">⇧</div>
+
+                        <h3>Drop CSV files here</h3>
+
+                        <p>or browse from your computer</p>
+
+                        <input type="file"
+                               id="csv-files"
+                               accept=".csv,text/csv"
+                               multiple
+                               hidden>
+
+                        <button type="button"
+                                class="secondary"
+                                id="browse">
+                            Browse files
+                        </button>
+
+                        <small>
+                            Minimum 1 · Maximum 23 · Up to 50 MB each
+                        </small>
+
+                    </div>
+
+                    <div class="panel-head"><b id="selected-count">0 / 23 files selected</b><button type="button" class="secondary" id="clear-files">Clear all</button></div>
+                    <div id="selected-files" class="selected-files"></div>
+
+                    <button type="button"
+                            class="primary full"
+                            id="upload-btn"
+                            disabled>
+                        Upload & analyze <span>→</span>
+                    </button>
+
+                    <div id="upload-status"
+                         class="status-line"
+                         role="status"></div>
+
+                </div>
+
+
+                <div class="panel">
+
+                    <h3>Expected data fields</h3>
+
+                    <p class="muted">
+                        Column names are auto-detected using common aliases.
+                    </p>
+
+                    <div class="field-list">
+
+                        <div>
+                            <b>Caller / receiver</b>
+                            <small>
+                                caller, calling_number, a_party,
+                                receiver, called_number
+                            </small>
+                        </div>
+
+                        <div>
+                            <b>Timestamp</b>
+                            <small>
+                                timestamp, datetime, call_datetime, event_time
+                            </small>
+                        </div>
+
+                        <div>
+                            <b>Duration</b>
+                            <small>
+                                duration, duration_seconds, call_duration
+                            </small>
+                        </div>
+
+                        <div>
+                            <b>Tower reference</b>
+                            <small>
+                                tower_id, cell_id, cellid, site_id
+                            </small>
+                        </div>
+
+                        <div>
+                            <b>Coordinates (optional)</b>
+                            <small>latitude / lat and longitude / lon</small>
+                        </div>
+
+                    </div>
+
+                    <div class="notice">
+                        Use synthetic data or telecom records you are
+                        legally authorized to process.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             CDR ANALYTICS
+        ================================== -->
+
+        <section id="page-analytics" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">CDR INTELLIGENCE</p>
+                <h1>Communication analytics</h1>
+                <p>Descriptive trends across imported datasets.</p>
+            </div>
+
+            <div class="metrics compact">
+
+                <div class="metric">
+                    <div class="metric-top">AVERAGE DURATION</div>
+                    <strong id="avg-duration">—</strong>
+                    <small>Seconds, where available</small>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-top">VALID TIMESTAMPS</div>
+                    <strong id="valid-ts">0</strong>
+                    <small>Parseable timestamp values</small>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-top">MISSING TOWER IDS</div>
+                    <strong id="missing-tower">0</strong>
+                    <small>Records without tower ID</small>
+                </div>
+
+            </div>
+
+            <div class="panel advanced-panel">
+                <div class="panel-head"><div><h3>Advanced telecom forensic analysis</h3><p>Communication volumes, time distribution, duration profile and selected-number review.</p></div><button id="telecom-run" class="primary" type="button">Run telecom analysis</button></div>
+                <div class="two-col"><input id="telecom-number" inputmode="tel" placeholder="Optional exact number for a focused profile"/><div id="telecom-status" class="muted small" role="status">Run analysis to inspect the uploaded records.</div></div>
+                <div id="telecom-metrics" class="metrics compact"></div>
+                <div class="two-col"><div><h4>Top callers</h4><div id="telecom-callers" class="case-list"></div></div><div><h4>Top receivers</h4><div id="telecom-receivers" class="case-list"></div></div></div>
+                <div class="two-col"><div><h4>Hourly activity</h4><div id="telecom-hours" class="case-list"></div></div><div><h4>Duration distribution</h4><div id="telecom-durations" class="case-list"></div></div></div>
+                <div id="telecom-profile" class="case-list"></div>
+                <p class="muted small">Descriptive analysis only. Validate findings against original records and case context.</p>
+            </div>
+
+            <div class="two-col">
+
+                <div class="panel">
+                    <h3>Top tower activity</h3>
+                    <canvas id="towerChart"></canvas>
+                </div>
+
+                <div class="panel">
+                    <h3>Hourly activity</h3>
+                    <canvas id="hourChart2"></canvas>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             GEO INTELLIGENCE
+        ================================== -->
+
+        <section id="page-geo" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">GEOSPATIAL INTELLIGENCE</p>
+                <h1>Tower intelligence</h1>
+                <p>
+                    Map only coordinates supplied in your
+                    authorized source files.
+                </p>
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <div>
+                        <h3>Tower location map</h3>
+                        <p>
+                            Markers represent supplied tower coordinates.
+                        </p>
+                    </div>
+
+                    <span class="tag">GIS VIEW</span>
+                </div>
+
+                <div id="map"></div>
+
+                <div id="map-note" class="muted small"></div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             NETWORK GRAPH
+        ================================== -->
+
+        <section id="page-network" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">RELATIONSHIP ANALYSIS</p>
+                <h1>Communication network</h1>
+                <p>
+                    Explore observed caller/receiver relationships.
+                    Identifiers are masked in this view.
+                </p>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><div><h3>Tower map overlay</h3><p>Mapped tower coordinates from uploaded records; this is not GPS tracking.</p></div><span class="tag">TOWER LOCATIONS</span></div>
+                <div id="network-map" class="network-map"></div>
+                <div id="network-map-note" class="muted small" role="status">Loading tower coordinates…</div>
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+
+                    <div>
+                        <h3>Contact graph</h3>
+                        <p>
+                            Top 80 identifiers · Top 150 observed links
+                        </p>
+                    </div>
+
+                    <span class="tag">GRAPH VIEW</span>
+
+                </div>
+
+                <div id="network-graph"></div>
+
+                <div id="network-note"
+                     class="muted small"
+                     role="status"></div>
+
+            </div>
+
+            <div class="panel advanced-panel">
+                <div class="panel-head"><div><h3>Communication relationship intelligence</h3><p>Reciprocal links, contact profiles, frequent observed pairs and shared-contact comparison.</p></div><button id="relationship-intel-run" class="primary" type="button">Analyze relationships</button></div>
+                <div class="two-col"><input id="relationship-number" inputmode="tel" placeholder="Optional number to profile"/><input id="relationship-limit" type="number" min="5" max="100" value="20" aria-label="Maximum relationships"/></div>
+                <div class="two-col"><input id="relationship-compare-a" inputmode="tel" placeholder="Compare number A (optional)"/><input id="relationship-compare-b" inputmode="tel" placeholder="Compare number B (optional)"/></div>
+                <div id="relationship-intel-status" class="status-line" role="status">Enter a number for a contact profile; enter both comparison numbers to find shared contacts.</div>
+                <div id="relationship-intel-metrics" class="metrics compact"></div>
+                <div class="two-col"><div><h4>Most frequent observed relationships</h4><div id="relationship-intel-top" class="case-list"></div></div><div><h4>Selected number profile</h4><div id="relationship-intel-profile" class="case-list"></div></div></div>
+                <div><h4>Shared contacts between selected numbers</h4><div id="relationship-intel-shared" class="case-list"></div></div>
+                <p class="muted small">Shared contacts and reciprocal communication are analytical observations, not proof of coordination or wrongdoing. Record references are available for source verification.</p>
+            </div>
+
+        </section>
+
+
+
+        <!-- ==================================
+             LIVE MONITORING (UPLOADED RECORDS)
+        ================================== -->
+        <section id="page-live" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">RECORD STREAM WORKSPACE</p>
+                <h1>Live monitoring</h1>
+                <p>Auto-refreshes the newest records already uploaded to this workspace. This is not a direct carrier feed or live device tracking.</p>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <div><h3>Monitoring status</h3><p id="live-status" role="status">Waiting for authorized records…</p></div>
+                    <div class="panel-actions"><span class="tag" id="live-updated">Not refreshed</span><button class="primary" id="live-refresh" type="button">Refresh now</button></div>
+                </div>
+                <div class="metrics compact" id="live-metrics"></div>
+            </div>
+            <div class="two-col">
+                <div class="panel">
+                    <div class="panel-head"><div><h3>Recent call / event records</h3><p>Calling party, called party, time, duration and tower.</p></div></div>
+                    <div id="live-calls" class="table-wrap"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><div><h3>IP session intelligence</h3><p>Only IP fields present in supplied authorized logs are shown.</p></div></div>
+                    <div id="live-ips" class="case-list"></div>
+                    <p class="muted small">A SIM number or CDR does not reveal a device IP by itself. IP correlation requires separate session/NAT records.</p>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-head"><div><h3>Monitoring scope</h3><p>Refresh interval: 15 seconds while this page is open.</p></div></div>
+                <p class="muted small">The dashboard polls the application's uploaded dataset. To monitor actual live telecom events, connect an authorized operator/API feed. No GPS, call interception, or subscriber lookup is performed.</p>
+            </div>
+        </section>
+
+        <!-- ==================================
+             AI INTELLIGENCE
+        ================================== -->
+
+        <section id="page-ai" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">EXPLAINABLE ANALYTICS</p>
+                <h1>AI intelligence</h1>
+                <p>
+                    Ask questions, search uploaded records, and review rule-based investigation leads.
+                </p>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <button type="button" class="secondary" data-ai-tab="chat">AI Chat</button>
+                <button type="button" class="secondary" data-ai-tab="search">AI Search</button>
+                <button type="button" class="secondary" data-ai-tab="investigation">AI Investigation</button>
+              </div>
+              <section id="ai-chat-panel">
+                <h3>Ask about uploaded records</h3>
+                <div class="two-col"><input id="ai-chat-input" placeholder="e.g. Summarize the uploaded records"/><button id="ai-chat-send" class="primary" type="button">Ask</button></div>
+                <div id="ai-chat-answer" class="status-line" role="status"></div>
+              </section>
+              <section id="ai-search-panel" class="hidden">
+                <h3>Search records</h3>
+                <div class="two-col"><input id="ai-search-input" placeholder="Caller, receiver, tower, event or timestamp"/><button id="ai-search-run" class="primary" type="button">Search</button></div>
+                <div id="ai-search-results" class="case-list"></div>
+                <h3>Natural-language query</h3>
+                <div class="two-col"><input id="natural-query" placeholder="e.g. Show calls for number 9876543210 on 2026-11-20"/><button id="natural-query-run" class="secondary" type="button">Interpret query</button></div>
+                <div id="natural-query-results" class="case-list"></div>
+              </section>
+              <section id="ai-investigation-panel" class="hidden">
+                <h3>Unusual caller–receiver relationships</h3>
+                <p class="muted">Heuristic leads only. They do not establish identity, intent or wrongdoing.</p>
+                <button id="relationship-run" class="primary" type="button">Analyze relationships</button>
+                <div id="relationship-results" class="case-list"></div>
+              </section>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><div><h3>Cross-file intelligence</h3><p>Find values recurring across separate uploaded datasets.</p></div>
+                <button id="cross-file-run" class="secondary" type="button">Compare datasets</button></div>
+                <div id="cross-file-results" class="case-list"></div>
+            </div>
+            <div class="panel advanced-panel">
+                <div class="panel-head"><div><h3>Common numbers across towers</h3><p>Find numbers present on two or more towers of interest, optionally within a time window.</p></div>
+                <button id="common-run" class="primary" type="button">Find common numbers</button></div>
+                <div class="two-col"><input id="common-towers" placeholder="Tower IDs, comma-separated (e.g. TWR-001,TWR-002)"/>
+                <select id="common-party"><option value="caller">Caller side</option><option value="receiver">Receiver side</option><option value="either">Either side</option></select></div>
+                <div class="two-col"><label class="muted small">From <input id="common-start" type="datetime-local"/></label><label class="muted small">To <input id="common-end" type="datetime-local"/></label></div>
+                <div id="common-results" class="case-list"></div>
+            </div>
+            <div class="panel advanced-panel">
+                <div class="panel-head"><div><h3>Impossible-travel check</h3><p>Flags a number seen at distant towers faster than a plausible speed (leads only).</p></div>
+                <button id="travel-run" class="primary" type="button">Run check</button></div>
+                <div class="two-col"><label class="muted small">Max plausible speed (km/h) <input id="travel-speed" type="number" value="250" min="1"/></label></div>
+                <div id="travel-results" class="case-list"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-head"><div><h3>Data quality checks</h3><p>Missing fields, duplicates and invalid coordinate values.</p></div>
+                <button id="quality-run" class="secondary" type="button">Run checks</button></div>
+                <div id="quality-results" class="case-list"></div>
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+
+                    <div>
+                        <h3>Automated findings</h3>
+                        <p>
+                            Each finding includes its method.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="secondary"
+                            id="refresh-ai">
+                        Run analysis ↻
+                    </button>
+
+                </div>
+
+                <div id="findings" class="findings"></div>
+
+            </div>
+
+        </section>
+
+
+        <section id="page-replay" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">CHRONOLOGICAL EVENT RECONSTRUCTION</p>
+                <h1>Investigation replay</h1>
+                <p>Play back recorded events from authorized uploaded datasets. This is a timestamp-based reconstruction, not live tracking.</p>
+            </div>
+            <div class="panel">
+                <div class="two-col">
+                    <input id="replay-number" placeholder="Optional exact caller/receiver number">
+                    <button id="replay-load" class="primary" type="button">Load event sequence</button>
+                </div>
+                <div class="two-col">
+                    <button id="replay-play" class="secondary" type="button" disabled>▶ Play</button>
+                    <button id="replay-pause" class="secondary" type="button" disabled>Ⅱ Pause</button>
+                </div>
+                <div class="muted small" id="replay-status">Load events to begin.</div>
+                <div id="replay-current" class="finding">No event selected.</div>
+                <input id="replay-range" type="range" min="0" max="0" value="0" disabled style="width:100%">
+                <div id="replay-events" class="case-list"></div>
+            </div>
+        </section>
+
+        <!-- ==================================
+             FORENSIC CASES
+        ================================== -->
+
+        <section id="page-cases" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">DIGITAL FORENSICS</p>
+                <h1>Investigation cases</h1>
+                <p>
+                    Organize authorized work, register evidence
+                    and verify file integrity.
+                </p>
+            </div>
+
+            <div class="two-col">
+
+                <div class="panel">
+
+                    <h3>Create a case</h3>
+
+                    <label for="case-title">Case title</label>
+                    <input id="case-title"
+                           placeholder="e.g. CDR review – CASE-001">
+
+                    <label for="case-desc">Description</label>
+                    <textarea id="case-desc"
+                              placeholder="Purpose, scope and authorization reference"></textarea>
+
+                    <button type="button"
+                            id="create-case"
+                            class="primary">
+                        Create case +
+                    </button>
+
+                    <div id="case-status" class="status-line"></div>
+
+                </div>
+
+
+                <div class="panel">
+
+                    <h3>Case register</h3>
+
+                    <div id="case-list" class="case-list">
+                        No cases created.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="panel">
+
+                <h3>Evidence intake & integrity</h3>
+
+                <p class="muted">
+                    Select a case, upload an evidence file,
+                    then verify its SHA-256 fingerprint.
+                </p>
+
+                <div class="evidence-row">
+
+                    <select id="evidence-case">
+                        <option value="">Select case</option>
+                    </select>
+
+                    <input type="file" id="evidence-file">
+
+                    <button type="button"
+                            id="add-evidence"
+                            class="secondary">
+                        Register evidence
+                    </button>
+
+                </div>
+
+                <div id="evidence-status" class="status-line"></div>
+
+                <div id="evidence-list"></div><div id="custody-list" class="case-list"></div>
+
+            </div>
+
+        <div class="panel">
+                <div class="panel-head"><div><h3>Case workspace</h3><p>Analyst notes and a printable case report with SHA-256 values and an audit-chain anchor.</p></div>
+                <button id="case-report-btn" class="secondary" type="button">⬇ Case report (PDF)</button></div>
+                <select id="notes-case"><option value="">Select case</option></select>
+                <textarea id="note-body" maxlength="2000" placeholder="Record an observation, hypothesis or follow-up…"></textarea>
+                <button id="note-add" class="primary" type="button">Add note +</button>
+                <div id="note-status" class="status-line"></div>
+                <div id="notes-list" class="case-list"></div>
+            </div>
+        </section>
+
+
+        <!-- ==================================
+             REPORT CENTER
+        ================================== -->
+
+        <section id="page-reports" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">REPORT CENTER</p>
+                <h1>Export & reporting</h1>
+                <p>
+                    Generate descriptive summaries for review
+                    and documentation.
+                </p>
+            </div>
+
+            <div class="report-grid">
+
+                <div class="report-card">
+                    <span>▤</span>
+                    <h3>PDF report</h3>
+                    <p>Summary, dataset counts and top tower table.</p>
+                    <a href="/api/reports/export.pdf"
+                       class="download"
+                       data-download>
+                        Generate PDF →
+                    </a>
+                </div>
+
+                <div class="report-card">
+                    <span>▦</span>
+                    <h3>Excel workbook</h3>
+                    <p>Records sheet and summary metrics.</p>
+                    <a href="/api/reports/export.xlsx"
+                       class="download"
+                       data-download>
+                        Export Excel →
+                    </a>
+                </div>
+
+                <div class="report-card">
+                    <span>▧</span>
+                    <h3>CSV export</h3>
+                    <p>Normalized records for further analysis.</p>
+                    <a href="/api/reports/export.csv"
+                       class="download"
+                       data-download>
+                        Export CSV →
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="notice">
+                Reports contain sensitive telecom metadata.
+                Store and share them only through approved channels.
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             AUDIT LOGS
+        ================================== -->
+
+        <section id="page-audit" class="page hidden">
+
+            <div class="page-intro">
+                <p class="eyebrow">ACCOUNTABILITY</p>
+                <h1>Audit logs</h1>
+                <p>
+                    Administrative event history for
+                    this local workspace.
+                </p>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><div><h3>Tamper-evident log</h3><p id="audit-verify-status">Verify the hash chain to detect edited or deleted entries.</p></div>
+                <button id="audit-verify" class="primary" type="button">Verify chain</button></div>
+                <div id="audit-list" class="dataset-list">
+                    Admin access required.
+                </div>
+            </div>
+
+        </section>
+
+
+
+        <!-- ==================================
+             MOBILE LOCATION INTELLIGENCE (v2.3)
+        ================================== -->
+        <section id="page-msearch" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">MOBILE LOCATION INTELLIGENCE</p>
+                <h1>Mobile number search</h1>
+                <p>Validate a mobile number, then choose a lawful next step. A number alone never reveals a live GPS position.</p>
+            </div>
+            <div class="two-col">
+                <div class="panel">
+                    <div class="panel-head"><div><h3>Search &amp; validate</h3><p>Accepts +country code, spaces and dashes.</p></div></div>
+                    <label for="ms-number">Mobile number</label>
+                    <div class="inline-form"><input id="ms-number" type="tel" inputmode="tel" placeholder="+91 90000 00001" autocomplete="off"><button class="primary" id="ms-go" type="button">Validate</button></div>
+                    <div id="ms-result" class="loc-result" role="status"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><div><h3>Next step</h3><p>Pick what you are authorized to do.</p></div></div>
+                    <div class="action-cards">
+                        <button type="button" class="action-card" data-loc-go="gps"><i>➤</i><b>Request GPS</b><span>Send a consent link to the person.</span></button>
+                        <button type="button" class="action-card" data-loc-go="cdrtower"><i>⌁</i><b>Search CDR towers</b><span>Look in uploaded authorized records.</span></button>
+                    </div>
+                    <p class="muted small">If the recipient refuses permission, no GPS is collected. Tower analysis gives an approximate area, not an exact point.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-gps" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">CONSENT-BASED</p>
+                <h1>GPS sharing</h1>
+                <p>Generate a secure, expiring, one-time link. The recipient must read the request, agree, and grant browser location permission.</p>
+            </div>
+            <div class="flow-steps" aria-label="How GPS sharing works">
+                <div><i>1</i><b>Enter number</b></div><div><i>2</i><b>Generate link</b></div><div><i>3</i><b>Send to recipient</b></div><div><i>4</i><b>Recipient consents</b></div><div><i>5</i><b>Browser GPS permission</b></div><div><i>6</i><b>Shown on map</b></div>
+            </div>
+            <div class="two-col">
+                <div class="panel">
+                    <div class="panel-head"><div><h3>New sharing request</h3><p>Every request is written to the audit chain.</p></div></div>
+                    <label for="gps-number">Mobile number</label>
+                    <input id="gps-number" type="tel" inputmode="tel" placeholder="+91 90000 00001" autocomplete="off">
+                    <label for="gps-purpose">Lawful purpose (shown to the recipient)</label>
+                    <input id="gps-purpose" maxlength="200" placeholder="e.g. Welfare check, authorized case #">
+                    <label for="gps-expiry">Link expires after</label>
+                    <select id="gps-expiry"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="1440">24 hours</option></select>
+                    <button class="primary full" id="gps-create" type="button">Generate secure link</button>
+                    <div id="gps-err" class="error" role="alert"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><div><h3>Secure link</h3><p>Shown once. Copy or send it now.</p></div><span class="tag" id="gps-countdown">NO LINK</span></div>
+                    <div id="gps-empty" class="empty-state"><div class="radar"><i></i><i></i><i></i></div><p>Your link will appear here.</p></div>
+                    <div id="gps-out" class="hidden">
+                        <div class="link-box"><a id="gps-link" target="_blank" rel="noopener noreferrer"></a></div>
+                        <div class="btn-row"><button class="primary" id="gps-copy" type="button">Copy link</button><button class="wa" id="gps-wa" type="button">Share on WhatsApp</button></div>
+                        <div class="facts-grid"><div><span>Recipient</span><b id="gps-to">—</b></div><div><span>Expires</span><b id="gps-exp">—</b></div></div>
+                        <p id="gps-https" class="error hidden">This link is not HTTPS. Phones block GPS on plain HTTP: set PUBLIC_BASE_URL to your HTTPS address in .env.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="panel notice"><b>Important:</b> A mobile number alone cannot reveal someone's exact live GPS location. If the recipient refuses, GPS is not collected.</div>
+        </section>
+
+        <section id="page-cdrtower" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">AUTHORIZED RECORDS ONLY</p>
+                <h1>CDR tower analysis</h1>
+                <p>Search records you have uploaded and examine the towers the number connected through. Results are an approximate area, not exact GPS.</p>
+            </div>
+            <div class="panel">
+                <div class="inline-form"><input id="cdr-number" type="tel" inputmode="tel" placeholder="Mobile number found in uploaded CDRs" autocomplete="off"><button class="primary" id="cdr-go" type="button">Analyze towers</button></div>
+                <div id="cdr-err" class="error" role="alert"></div>
+                <div id="cdr-metrics" class="metrics compact"></div>
+            </div>
+            <div class="two-col">
+                <div class="panel"><div class="panel-head"><div><h3>Towers used</h3><p>Ordered by number of records.</p></div><button class="ghost" id="cdr-map" type="button">View on map →</button></div><div id="cdr-towers" class="table-wrap"></div></div>
+                <div class="panel"><div class="panel-head"><div><h3>Matching records</h3><p>Newest 100 shown.</p></div></div><div id="cdr-records" class="table-wrap"></div></div>
+            </div>
+        </section>
+
+        <section id="page-locmap" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">CONSENTED GPS + TOWER AREAS</p>
+                <h1>Location map</h1>
+                <p>Purple markers are consented GPS locations (circle = reported accuracy). Orange markers are tower positions from uploaded data.</p>
+            </div>
+            <div class="panel">
+                <div class="panel-head"><div><h3>Map</h3><p id="lm-status" role="status">Loading…</p></div><div class="panel-actions"><span class="legend"><i class="dot gps"></i>GPS <i class="dot tower"></i>Tower</span><button class="primary" id="lm-refresh" type="button">Refresh</button></div></div>
+                <div id="loc-map"></div>
+            </div>
+        </section>
+
+        <section id="page-lochist" class="page hidden">
+            <div class="page-intro">
+                <p class="eyebrow">ACCOUNTABILITY</p>
+                <h1>Location history</h1>
+                <p>Every GPS-sharing request and the location records it produced.</p>
+            </div>
+            <div id="lh-metrics" class="metrics"></div>
+            <div class="panel">
+                <div class="panel-head"><div><h3>Requests</h3><p>Numbers are masked. Active requests can be revoked.</p></div><button class="primary" id="lh-refresh" type="button">Refresh</button></div>
+                <div id="lh-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+
+        <footer>
+            TOWER DUMP ANALYZER
+            <span>ADVANCED +++</span>
+            · LOCAL ANALYSIS WORKSPACE
+        </footer>
+
+    </main>
+
+</div>
+
+<template id="tpl-art">
+<svg viewBox="0 0 520 380" role="img" aria-label="Cell tower above mountains">
+ <defs>
+  <linearGradient id="gm1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b63e6"/><stop offset="1" stop-color="#2a309c"/></linearGradient>
+  <linearGradient id="gm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6ff"/><stop offset="1" stop-color="#4b52c4"/></linearGradient>
+  <radialGradient id="gh"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#c9d0ff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <circle cx="330" cy="170" r="170" fill="url(#gh)"/>
+ <g class="svg-cloud" fill="#fff" opacity=".85"><ellipse cx="90" cy="70" rx="42" ry="13"/><ellipse cx="116" cy="60" rx="26" ry="14"/><ellipse cx="430" cy="48" rx="36" ry="11"/></g>
+ <polygon points="120,330 270,120 340,210 400,150 520,330" fill="url(#gm2)"/>
+ <polygon points="270,120 244,160 266,152 286,166 304,150" fill="#fff" opacity=".92"/>
+ <polygon points="0,330 150,170 230,250 300,200 430,330" fill="url(#gm1)"/>
+ <polygon points="150,170 128,200 150,194 168,206 182,190" fill="#fff" opacity=".92"/>
+ <rect x="0" y="318" width="520" height="62" rx="20" fill="#25298c" opacity=".9"/>
+ <path class="svg-route" d="M60 306 C150 220 230 300 330 140" stroke="#f5a04a" stroke-width="3" stroke-dasharray="5 6" fill="none" stroke-linecap="round"/>
+ <path d="M330 140 L300 320 M330 140 L360 320 M312 250 L348 250 M318 215 L342 215 M306 285 L354 285 M312 250 L354 285 M348 250 L306 285" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <circle cx="330" cy="134" r="14" fill="none" stroke="#f0647a" stroke-width="2.5" class="svg-ring r1"/>
+ <circle cx="330" cy="134" r="14" fill="none" stroke="#f0647a" stroke-width="2.5" class="svg-ring r2"/>
+ <circle cx="330" cy="134" r="14" fill="none" stroke="#f0647a" stroke-width="2.5" class="svg-ring r3"/>
+ <circle cx="330" cy="134" r="7" fill="#f0647a"/>
+ <g><rect class="svg-bar" x="40" y="280" width="14" height="40" rx="4" fill="#fff" opacity=".9" style="animation-delay:.2s"/><rect class="svg-bar" x="62" y="262" width="14" height="58" rx="4" fill="#f5a04a" style="animation-delay:.35s"/><rect class="svg-bar" x="84" y="272" width="14" height="48" rx="4" fill="#fff" opacity=".9" style="animation-delay:.5s"/><rect class="svg-bar" x="106" y="246" width="14" height="74" rx="4" fill="#f0647a" style="animation-delay:.65s"/></g>
+</svg>
+</template>
+<div id="toasts" aria-live="polite"></div>
+<div id="palette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette">
+        <input id="palette-input" placeholder="Type a command, or a number to search records…" autocomplete="off">
+        <div id="palette-list" class="palette-list"></div>
+        <div class="palette-foot"><span>↑↓ navigate</span><span>↵ select</span><span>esc close</span></div>
+    </div>
+</div>
+</body>
+</html>

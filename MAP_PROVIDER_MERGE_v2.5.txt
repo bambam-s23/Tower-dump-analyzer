@@ -1,0 +1,16 @@
+Tower Dump Analyzer v2.5.1 map merge (Esri primary)
+
+Merged the enhanced map behavior into the project. Main Tower Map, Communication
+Network Map, and Mobile Location Map share one basemap helper (createTdaBaseTiles).
+
+Primary (and only) provider: Esri World Street Map — no API key required.
+OpenStreetMap's public volunteer tile endpoint is not used (avoids tile-usage-policy
+403s). CARTO is not used (raster tiles now require a free key; without it maps show
+"API KEY REQUIRED" watermark).
+
+Existing map markers, data APIs, coordinate validation, consent-based GPS behavior,
+and dashboard styling are retained.
+
+Map tiles require internet access. Esri services are third-party and their terms,
+availability, and usage limits apply. For production/high-volume use, configure a
+provider account or host tiles.

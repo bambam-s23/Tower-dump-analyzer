@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#5b4a9e">
+<title>Location sharing request</title>
+<style>
+:root{--p:#5b4a9e;--p2:#7a68c8;--bg:#ece9f7;--text:#25214a;--muted:#6f6a96;--green:#2fb67c;--coral:#f0647a;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(70px);opacity:.55;z-index:-1;animation:drift 14s ease-in-out infinite alternate}
+.b1{width:340px;height:340px;background:#b7a9f0;top:-90px;left:-80px}.b2{width:300px;height:300px;background:#ffc9d3;bottom:-80px;right:-60px;animation-delay:-6s}
+@keyframes drift{to{transform:translate(50px,40px) scale(1.15)}}
+.card{width:100%;max-width:440px;background:#fff;border-radius:24px;padding:30px 26px;box-shadow:0 24px 60px rgba(70,55,140,.18);animation:up .7s var(--ease) both}
+@keyframes up{from{opacity:0;transform:translateY(26px) scale(.97)}}
+.mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;color:#fff;font-size:26px;margin-bottom:16px;position:relative}
+.mark:after{content:"";position:absolute;inset:-6px;border-radius:20px;border:2px solid var(--p2);opacity:0;animation:ring 2.4s infinite}
+@keyframes ring{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+h1{font-size:22px;margin:0 0 6px;letter-spacing:-.02em}p{margin:0 0 12px;color:var(--muted)}
+.facts{background:#f5f3fc;border-radius:14px;padding:12px 14px;margin:14px 0;font-size:13.5px}
+.facts div{display:flex;justify-content:space-between;gap:10px;padding:4px 0}.facts b{color:var(--text)}.facts span{color:var(--muted);text-align:right}
+ul{margin:10px 0 16px;padding-left:20px;color:var(--muted);font-size:13.5px}li{margin:4px 0}
+.row{display:flex;gap:10px;margin-top:14px}
+button{flex:1;border:0;border-radius:14px;padding:14px;font:700 15px inherit;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
+button:hover{transform:translateY(-2px)}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.yes{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;box-shadow:0 10px 24px rgba(91,74,158,.35)}
+.no{background:#f0edf9;color:var(--p)}.stop{background:#fdecef;color:var(--coral)}
+.state{display:none}.state.on{display:block;animation:up .5s var(--ease) both}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700}
+.live{background:#e4f7ef;color:var(--green)}.live i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:ping 1.8s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(47,182,124,.6)}100%{box-shadow:0 0 0 10px rgba(47,182,124,0)}}
+.err{color:var(--coral);font-weight:600;margin-top:10px;font-size:13.5px}
+.big{font-size:44px;text-align:center;margin:6px 0 10px}
+small{display:block;color:var(--muted);font-size:12px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<main class="card" aria-live="polite">
+  <div id="s-load" class="state on"><div class="mark">⌖</div><h1>Checking link…</h1></div>
+
+  <div id="s-ask" class="state">
+    <div class="mark">⌖</div>
+    <h1>Location sharing request</h1>
+    <p>An analyst is asking you to share your current location. Nothing is collected unless you agree.</p>
+    <div class="facts">
+      <div><b>Requested by</b><span id="f-by">—</span></div>
+      <div><b>Purpose</b><span id="f-purpose">—</span></div>
+      <div><b>Link expires</b><span id="f-exp">—</span></div>
+    </div>
+    <ul>
+      <li>Your browser will then ask for location permission.</li>
+      <li>Shared: GPS coordinates and accuracy (metres) while this page stays open.</li>
+      <li>You can stop sharing at any time from this page.</li>
+    </ul>
+    <div class="row"><button class="no" id="b-no" type="button">Decline</button><button class="yes" id="b-yes" type="button">I agree</button></div>
+    <div class="err" id="ask-err" role="alert"></div>
+  </div>
+
+  <div id="s-live" class="state">
+    <span class="badge live"><i></i> Sharing location</span>
+    <h1 style="margin-top:14px">You are sharing your location</h1>
+    <div class="facts">
+      <div><b>Accuracy</b><span id="l-acc">waiting…</span></div>
+      <div><b>Updates sent</b><span id="l-n">0</span></div>
+      <div><b>Last update</b><span id="l-t">—</span></div>
+    </div>
+    <p>Keep this page open to continue sharing. Tap below to stop.</p>
+    <div class="row"><button class="stop" id="b-stop" type="button">Stop sharing</button></div>
+    <div class="err" id="live-err" role="alert"></div>
+  </div>
+
+  <div id="s-end" class="state"><div class="big" id="e-icon">✓</div><h1 id="e-title" style="text-align:center">Done</h1><p id="e-msg" style="text-align:center"></p></div>
+  <small>This page is served by the requesting organisation's Tower Dump Analyzer workspace. If you did not expect this message, choose Decline and close the page.</small>
+</main>
+<script>
+(function(){
+  var tok = location.pathname.split("/").pop(), $ = function(i){return document.getElementById(i)};
+  var watchId = null, sent = 0, lastSent = 0, busy = false;
+  function show(id){ document.querySelectorAll(".state").forEach(function(s){s.classList.remove("on")}); $(id).classList.add("on"); }
+  function stopWatch(){ if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; } }
+  function end(icon,title,msg){ stopWatch(); $("e-icon").textContent=icon; $("e-title").textContent=title; $("e-msg").textContent=msg; show("s-end"); }
+  function post(path, body){
+    return fetch("/api/share/"+encodeURIComponent(tok)+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){ if(!r.ok) throw new Error(j.detail||"Request failed"); return j; })});
+  }
+
+  fetch("/api/share/"+encodeURIComponent(tok)).then(function(r){return r.json().then(function(j){ if(!r.ok) throw new Error(j.detail||"Invalid link"); return j; })}).then(function(d){
+    if(["pending","opened","consented"].indexOf(d.status)===-1){
+      var m={expired:"This link has expired.",declined:"This request was declined.",revoked:"The requester cancelled this link.",stopped:"Sharing was already stopped."};
+      return end("⌛","Link no longer active",m[d.status]||"This link is no longer active.");
+    }
+    $("f-by").textContent=d.requested_by; $("f-purpose").textContent=d.purpose; $("f-exp").textContent=new Date(d.expires_at).toLocaleString();
+    show("s-ask");
+  }).catch(function(e){ end("⚠","Link not valid",e.message); });
+
+  $("b-no").onclick=function(){ post("/consent",{accept:false}).then(function(){ end("✋","You declined","No location was collected. You can close this page."); }).catch(function(e){ $("ask-err").textContent=e.message; }); };
+
+  $("b-yes").onclick=function(){
+    $("ask-err").textContent="";
+    if(!navigator.geolocation){ $("ask-err").textContent="This browser does not support location."; return; }
+    if(!window.isSecureContext && location.hostname!=="localhost" && location.hostname!=="127.0.0.1"){ $("ask-err").textContent="Location needs a secure (HTTPS) connection. Ask the requester for an HTTPS link."; return; }
+    $("b-yes").disabled=true;
+    // Consent is recorded first; GPS is only requested (and sent) after it.
+    post("/consent",{accept:true}).then(function(){
+      show("s-live");
+      watchId=navigator.geolocation.watchPosition(function(p){
+        $("l-acc").textContent="±"+Math.round(p.coords.accuracy)+" m";
+        var t=Date.now(); if(busy||t-lastSent<5000) return; busy=true; lastSent=t;
+        post("/location",{latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy})
+          .then(function(){ sent++; $("l-n").textContent=sent; $("l-t").textContent=new Date().toLocaleTimeString(); $("live-err").textContent=""; })
+          .catch(function(e){ $("live-err").textContent=e.message; if(/no longer active|Consent/.test(e.message)) end("⌛","Sharing ended","The request expired or was cancelled."); })
+          .then(function(){busy=false});
+      },function(err){
+        var msg=err.code===1?"Location permission was denied, so nothing was shared.":"Could not read your location ("+err.message+").";
+        post("/stop").catch(function(){}); end("✋","Not shared",msg);
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    }).catch(function(e){ $("b-yes").disabled=false; $("ask-err").textContent=e.message; });
+  };
+
+  $("b-stop").onclick=function(){ stopWatch(); post("/stop").catch(function(){}).then(function(){ end("✓","Sharing stopped","Your location is no longer being shared. You can close this page."); }); };
+  window.addEventListener("pagehide",stopWatch);
+})();
+</script>
+</body>
+</html>
