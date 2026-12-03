@@ -21,11 +21,18 @@ from reportlab.lib.styles import getSampleStyleSheet
 
 BASE = Path(__file__).resolve().parents[2]
 load_dotenv(BASE / ".env")
-DB_PATH = Path(os.getenv("DATABASE_PATH", "data/tower_dump.db"))
+# Vercel Functions have an ephemeral, writable /tmp directory. Never attempt to
+# create SQLite/upload folders inside the read-only deployment bundle.
+ON_VERCEL = os.getenv("VERCEL", "").lower() == "1"
+_default_db = "/tmp/tower-dump-analyzer/tower_dump.db" if ON_VERCEL else "data/tower_dump.db"
+_default_uploads = "/tmp/tower-dump-analyzer/uploads" if ON_VERCEL else "storage/uploads"
+DB_PATH = Path(os.getenv("DATABASE_PATH", _default_db))
 if not DB_PATH.is_absolute(): DB_PATH = BASE / DB_PATH
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "storage/uploads"))
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", _default_uploads))
 if not UPLOAD_DIR.is_absolute(): UPLOAD_DIR = BASE / UPLOAD_DIR
-MAX_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
+# Vercel's default request-body limit is 4.5 MB. Keep individual uploads below
+# that limit; a batch's combined multipart body must also fit.
+MAX_MB = int(os.getenv("MAX_UPLOAD_MB", "3" if ON_VERCEL else "50"))
 FRONTEND = BASE / "frontend"
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
