@@ -1,0 +1,23 @@
+MAP PROVIDER FIX (v2.5.1)
+
+The three Leaflet map views use Esri World Street Map tiles (no API key required):
+  https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}
+
+This replaces the previous CARTO light_all endpoint. Since late 2026 CARTO raster
+basemaps require a free API key; without it tiles load with an "API KEY REQUIRED"
+watermark and do not trigger tileerror, so the previous fallback never activated.
+
+Affected views (via shared createTdaBaseTiles helper):
+- Main tower/location map and communication network map: frontend/static/app.js
+- Mobile Location Intelligence map: frontend/static/location.js
+
+Attribution shown on the map: Tiles © Esri — Source: Esri, DeLorme, NAVTEQ
+
+This changes only the map tile source. Existing map markers, coordinate data, map
+controls, dashboard layout, and consent-based GPS behavior are retained. Esri is a
+hosted third-party service and is subject to its current terms, rate limits, and
+availability. For production/high-volume use, configure a commercial provider
+account or self-hosted tile service.
+
+After extracting this ZIP, restart the Python backend and hard-refresh the browser
+(Ctrl+Shift+R) to bypass cached JavaScript.

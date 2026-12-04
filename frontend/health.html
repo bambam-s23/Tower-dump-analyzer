@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System health - Tower Dump Analyzer</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --text:#1c2033; --muted:#667; --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --line:#dde1ee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12141f; --card:#1b1e2e; --text:#e8eaf6; --muted:#9aa3c0; --line:#2b2f45; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:24px; } .sub { color:var(--muted); margin:0 0 18px; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .card h2 { margin:0 0 8px; font-size:12px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+  .st { display:flex; align-items:center; gap:8px; font-weight:700; font-size:18px; }
+  .dot { width:12px; height:12px; border-radius:50%; background:var(--muted); flex:none; }
+  .ok .dot { background:var(--ok); } .bad .dot { background:var(--bad); } .warn .dot { background:var(--warn); }
+  .small { color:var(--muted); font-size:13px; margin-top:6px; word-break:break-word; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:18px; }
+  button, a.btn { font:inherit; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; }
+  code { background:rgba(120,120,160,.15); padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>System health</h1>
+  <p class="sub" id="sub">Checking&hellip;</p>
+  <div class="grid" id="grid"></div>
+  <div class="row">
+    <button id="again" type="button">&#8635; Check now</button>
+    <a class="btn" href="/">&larr; Back to the app</a>
+    <span class="small" id="stamp"></span>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var grid = document.getElementById("grid"), sub = document.getElementById("sub"), stamp = document.getElementById("stamp");
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function card(title, cls, text, small) {
+    return '<div class="card ' + cls + '"><h2>' + esc(title) + '</h2><div class="st"><i class="dot"></i>' + esc(text) + '</div>' +
+      (small ? '<div class="small">' + small + '</div>' : "") + "</div>";
+  }
+  function dur(s) { var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + "h " : "") + m + "m"; }
+  async function run() {
+    stamp.textContent = "";
+    var html = "";
+    try {
+      var r = await fetch("/api/health", { cache: "no-store" });
+      html += card("Application", r.ok ? "ok" : "bad", r.ok ? "Online" : "Not responding", "");
+    } catch (e) {
+      grid.innerHTML = card("Application", "bad", "Not responding", "The server cannot be reached.");
+      sub.textContent = "The app is down or restarting."; return;
+    }
+    var token = localStorage.getItem("tda_token");
+    if (!token) {
+      grid.innerHTML = html;
+      sub.innerHTML = 'Log in on the <a href="/">main page</a> to see database, tunnel and backup details.';
+      return;
+    }
+    try {
+      var res = await fetch("/api/health/details", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      if (!res.ok) { grid.innerHTML = html; sub.innerHTML = 'Session expired. Log in again on the <a href="/">main page</a>.'; return; }
+      var d = await res.json();
+      html += card("Database", d.database.ok ? "ok" : "bad", d.database.ok ? "OK" : "Problem", esc(d.database.size_mb) + " MB");
+      var p = d.public;
+      if (!p.public) html += card("Public address", "warn", "Not public", "Links work only on this computer. Start with <code>python run_public.py</code>.");
+      else if (p.reachable) html += card("Public address / tunnel", "ok", "Reachable", esc(p.base) + " &middot; " + esc(p.ms) + " ms");
+      else html += card("Public address / tunnel", "bad", "Not reachable", esc(p.base) + "<br>" + esc(p.error || "No answer from the tunnel. Is it still running?"));
+      var b = d.backups;
+      if (!b.enabled) html += card("Backups", "warn", "Off", "Set BACKUP_ENABLED=true in .env");
+      else html += card("Backups", b.count ? "ok" : "warn", b.count ? b.count + " saved" : "None yet", b.last ? "Last: " + esc(b.last.name) : "The first backup runs shortly after start-up.");
+      html += card("Active GPS requests", "ok", String(d.location.active_requests), "Waiting, opened or consented");
+      html += card("Version / uptime", "ok", "v" + d.version, "Up " + dur(d.uptime_s) + " &middot; Python " + esc(d.python));
+      grid.innerHTML = html;
+      var bad = !d.database.ok || (p.public && !p.reachable);
+      sub.textContent = bad ? "Something needs attention." : "Everything looks healthy.";
+    } catch (e) { grid.innerHTML = html; sub.textContent = "Could not load details."; }
+    stamp.textContent = "Updated " + new Date().toLocaleTimeString();
+  }
+  document.getElementById("again").onclick = run;
+  run(); setInterval(run, 15000);
+})();
+</script>
+</body>
+</html>

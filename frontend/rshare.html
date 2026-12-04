@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Shared report</title>
+<style>
+:root{--bg:#f3f4fb;--card:#fff;--text:#161a45;--muted:#69719a;--line:#dfe2f3;--pri:#2a309c;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0f2e;--card:#1a1f4e;--text:#eef0ff;--muted:#a0a9da;--line:#2c3270;--pri:#9aa6ff;--warn:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:18px}
+main{max-width:1000px;margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px;color:var(--pri)}.muted{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.wrap{overflow-x:auto}input,button{font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+button{background:var(--pri);color:#fff;border:0;font-weight:700;cursor:pointer}@media(prefers-color-scheme:dark){button{color:#0c0f2e}}
+.err{color:#dc2626;font-size:13px;min-height:18px}.warn{color:var(--warn);font-size:12px}.hash{font-family:ui-monospace,Consolas,monospace;font-size:11px;word-break:break-all}
+.bar{display:flex;gap:3px;align-items:flex-end;height:70px}.bar i{flex:1;background:var(--pri);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.hrs{display:flex;gap:3px;font-size:9px;color:var(--muted)}.hrs span{flex:1;text-align:center}.pills span{display:inline-block;margin:0 8px 4px 0;font-size:12px}
+</style></head><body><main id="root"><div class="card"><h1>Shared report</h1><p class="muted" id="msg">Loading…</p></div></main>
+<script>
+(function(){
+  "use strict";
+  const token = location.pathname.split("/").filter(Boolean).pop();
+  const root = document.getElementById("root");
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const when = iso => { try { return new Date(iso).toLocaleString(); } catch { return iso || ""; } };
+  const j = async (path, body) => {
+    const r = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
+    let d = {}; try { d = await r.json(); } catch {}
+    if (!r.ok) { const e = new Error(d.detail || "Request failed"); e.status = r.status; throw e; }
+    return d;
+  };
+  const table = (head, rows, empty) => rows.length ? `<div class="wrap"><table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="muted">${esc(empty||"None.")}</p>`;
+
+  function render(res){
+    const f = res.report, s = f.summary || {};
+    const hrs = f.hours || [], mx = Math.max(1, ...hrs);
+    let h = `<div class="card"><h1>${esc(f.case.title)}</h1><p class="muted">Read-only snapshot generated ${esc(when(f.generated_at))} by ${esc(f.generated_by)}. This link expires ${esc(when(res.expires_at))}.${f.masked ? " Phone numbers are masked." : ""}</p><p>${esc(f.case.description)}</p></div>`;
+    h += `<div class="card"><h2>Summary</h2><div class="pills"><span><b>${esc(s.datasets||0)}</b> files</span><span><b>${esc(s.records||0)}</b> records</span><span><b>${esc(s.distinct_numbers||0)}</b> numbers</span><span><b>${esc(s.towers||0)}</b> towers</span></div></div>`;
+    h += `<div class="card"><h2>Evidence integrity</h2>${table(["File","Rows","SHA-256"], f.datasets.map(d=>[esc(d.filename),esc(d.rows_count),`<span class="hash">${esc(d.sha256)}</span>`]))}<p class="muted">Audit chain: ${f.audit_chain.valid ? "valid" : "BROKEN"} (${esc(f.audit_chain.entries)} entries)</p></div>`;
+    h += `<div class="card"><h2>Most active numbers</h2>${table(["Number","Records","Operator","Circle"], f.top_numbers.map(t=>[esc(t.number),esc(t.records),esc(t.operator),esc(t.circle)]))}</div>`;
+    if (f.intersection) h += `<div class="card"><h2>Numbers common to several dumps (${esc(f.intersection.count)})</h2>${table(["Number","Dumps","Records","Towers"], f.intersection.results.slice(0,40).map(r=>[esc(r.number),esc(r.datasets+"/"+f.intersection.selected),esc(r.records),esc(r.towers)]))}</div>`;
+    const sw = (f.swaps && f.swaps.findings) || [];
+    h += `<div class="card"><h2>IMEI / SIM change indicators</h2>${table(["Severity","Finding","Key","Related"], sw.map(x=>[esc(x.severity),esc(x.title),esc(x.key),esc(x.related.slice(0,4).map(r=>r.value).join(", "))]), (f.swaps && f.swaps.message) || "None found.")}</div>`;
+    const cv = (f.convoy && f.convoy.results) || [];
+    h += `<div class="card"><h2>Possible co-travelers</h2>${table(["Number A","Number B","Shared towers","Match %","Same order %"], cv.map(r=>[esc(r.a),esc(r.b),esc(r.shared_towers),esc(r.match_pct),esc(r.same_order_pct)]), "None found.")}<p class="warn">Numbers on the same towers close in time can be coincidence.</p></div>`;
+    h += `<div class="card"><h2>Activity by hour</h2><div class="bar">${hrs.map(v=>`<i title="${v}" style="height:${Math.max(3,Math.round(v/mx*100))}%"></i>`).join("")}</div><div class="hrs">${hrs.map((_,i)=>`<span>${String(i).padStart(2,"0")}</span>`).join("")}</div></div>`;
+    h += `<div class="card"><h2>Towers</h2>${table(["Tower","Records","Latitude","Longitude"], f.towers.slice(0,40).map(t=>[esc(t.tower_id),esc(t.records),t.latitude==null?"":esc(t.latitude.toFixed(5)),t.longitude==null?"":esc(t.longitude.toFixed(5))]))}</div>`;
+    if (f.notes && f.notes.length) h += `<div class="card"><h2>Analyst notes</h2>${table(["Author","Note","Time"], f.notes.map(n=>[esc(n.author),esc(n.body),esc(when(n.created_at))]))}</div>`;
+    h += `<div class="card"><p class="muted">${esc(f.disclaimer)}</p></div>`;
+    root.innerHTML = h;
+  }
+
+  function askPassword(meta, note){
+    root.innerHTML = `<div class="card"><h1>${esc(meta.title)}</h1><p class="muted">This report is password protected. Expires ${esc(when(meta.expires_at))}.</p>
+      <form id="f"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required> <button type="submit">Open report</button></form><p class="err" id="e">${esc(note||"")}</p></div>`;
+    document.getElementById("f").onsubmit = async ev => {
+      ev.preventDefault();
+      try { render(await j("/api/rshare/" + token + "/open", {password: document.getElementById("pw").value})); }
+      catch (e) { document.getElementById("e").textContent = e.message; }
+    };
+  }
+
+  (async function(){
+    try {
+      const meta = await j("/api/rshare/" + token + "/meta");
+      if (meta.password_required) askPassword(meta);
+      else render(await j("/api/rshare/" + token + "/open", {}));
+    } catch (e) {
+      root.innerHTML = `<div class="card"><h1>Link not available</h1><p class="muted">${esc(e.message)}</p></div>`;
+    }
+  })();
+})();
+</script></body></html>

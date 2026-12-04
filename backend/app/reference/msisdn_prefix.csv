@@ -1,0 +1,5 @@
+# MSISDN prefix -> operator / telecom circle. No data is shipped on purpose.
+# Prefix tables are only approximate because of mobile number portability. Import the current official series list
+# in the Forensic Suite > Lookup tables tab (administrator), or add rows here. The longest matching prefix wins.
+# Format:  prefix,operator,circle   (prefix = first 4-6 digits of the 10-digit national number)
+prefix,operator,circle

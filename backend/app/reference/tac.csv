@@ -1,0 +1,4 @@
+# IMEI TAC table (first 8 digits of the IMEI). No data is shipped on purpose: a wrong device name is worse than none.
+# Import your own licensed/verified list in the Forensic Suite > Lookup tables tab (administrator), or add rows here.
+# Format:  tac,brand,model
+tac,brand,model
